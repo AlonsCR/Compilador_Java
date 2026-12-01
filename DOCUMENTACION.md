@@ -17,9 +17,10 @@ analizador_java/
 │   ├── semantic.py        Análisis semántico, tabla de símbolos, tipos
 │   ├── javalib.py         Modelo de la biblioteca estándar de Java
 │   ├── spelling.py        Detección de palabras mal escritas (Damerau-Levenshtein)
-│   └── diagnostics.py     Diagnóstico y colector de diagnósticos
+│   ├── diagnostics.py     Diagnóstico y colector de diagnósticos
+│   └── intermediate.py    Generación de código intermedio (ver CODIGO_INTERMEDIO.md)
 ├── ejemplos/              Programas Java de prueba
-└── tests/                 Pruebas unitarias
+└── tests/                 Pruebas unitarias (programas_ci/ e interprete_ci.py: código intermedio)
 ```
 
 ## Uso desde Python
@@ -38,6 +39,7 @@ resultado.summary()     # conteo de errores y advertencias por fase
 resultado.tokens        # lista de Token (incluye EOF al final)
 resultado.symbols       # tabla de símbolos (lista de Symbol)
 resultado.ast           # raíz del AST (Node 'CompilationUnit')
+resultado.intermediate  # código intermedio (IntermediateCode), None si hay errores
 resultado.to_dict()     # todo lo anterior como dict listo para json.dumps
 ```
 
@@ -53,6 +55,7 @@ Desde consola:
 ```
 python -m java_analyzer Archivo.java          # lista de diagnósticos
 python -m java_analyzer Archivo.java --json   # resultado completo en JSON
+python -m java_analyzer Archivo.java --ci     # código de tres direcciones (también --cuadruplos y --triplos)
 ```
 
 Pruebas:
@@ -198,6 +201,10 @@ Recorre el AST con una tabla de símbolos por ámbitos (global → clase → mé
 - Variables locales declaradas y nunca usadas
 - Comparar `String` con `==`
 - División entera entre cero
+
+## Código intermedio
+
+Si las tres fases anteriores no reportan errores, `analyze` genera código de tres direcciones (cuádruplos y triplos) en `resultado.intermediate`. El formato, los esquemas de traducción y las limitaciones están en [CODIGO_INTERMEDIO.md](CODIGO_INTERMEDIO.md).
 
 ## Palabras mal escritas
 
