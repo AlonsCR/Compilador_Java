@@ -8,6 +8,7 @@ from .parser import Parser
 from .semantic import SemanticAnalyzer, Symbol
 from .nodes import Node
 from .tokens import Token, TokenType
+from .intermediate import IntermediateCode, generate_intermediate
 
 sys.setrecursionlimit(max(sys.getrecursionlimit(), 10000))
 
@@ -18,6 +19,7 @@ class AnalysisResult:
     ast: Optional[Node]
     symbols: List[Symbol]
     diagnostics: List[Diagnostic] = field(default_factory=list)
+    intermediate: Optional[IntermediateCode] = None
 
     @property
     def errors(self):
@@ -47,6 +49,7 @@ class AnalysisResult:
             'tokens': [t.to_dict() for t in self.tokens if t.type != TokenType.EOF],
             'symbols': [s.to_dict() for s in self.symbols],
             'ast': self.ast.to_dict() if self.ast is not None else None,
+            'intermediate': self.intermediate.to_dict() if self.intermediate is not None else None,
         }
 
 
@@ -61,4 +64,8 @@ def analyze(source):
     tokens = Lexer(source, diagnostics).tokenize()
     ast = Parser(tokens, diagnostics).parse()
     symbols = SemanticAnalyzer(diagnostics).analyze(ast)
-    return AnalysisResult(tokens, ast, symbols, diagnostics.sorted())
+    result = AnalysisResult(tokens, ast, symbols, diagnostics.sorted())
+    # El código intermedio solo se genera si las tres fases anteriores no reportaron errores.
+    if result.ok:
+        result.intermediate = generate_intermediate(ast)
+    return result
