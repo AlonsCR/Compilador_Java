@@ -116,9 +116,19 @@ class Quad:
 # --------------------------------------------------------------------------- resultado
 
 class IntermediateCode:
-    def __init__(self, quads, classes=None):
+    def __init__(self, quads, classes=None, functions=None):
         self.quads = quads
         self.classes = classes or {}
+        # Por función (en el orden de los cuádruplos func): nombre, parámetros con tipo,
+        # tipos de variables locales y temporales, tipo de retorno y si es static.
+        self.functions = functions or []
+
+    def var_types(self, index):
+        """Tipos (nombre -> tipo Java) de la función número index."""
+        info = self.functions[index] if index < len(self.functions) else {}
+        types = dict(info.get('vars', {}))
+        types.update(dict(info.get('params', [])))
+        return types
 
     def __len__(self):
         return len(self.quads)
@@ -170,6 +180,7 @@ class IntermediateCode:
             'temporaries': self.temporaries,
             'labels': self.labels,
             'classes': self.classes,
+            'functions': self.functions,
         }
 
     def table(self, kind='cuadruplos'):
@@ -369,6 +380,8 @@ class IntermediateGenerator:
         self.pending_label = None
         self.in_function = False
         self.line = 0
+        self.functions = []
+        self.cur_func = None
 
     # ---- infraestructura
 
@@ -381,8 +394,12 @@ class IntermediateGenerator:
             for t in types:
                 self.gen_class(t)
             self.flush()
-        code, prefix = optimize(self.code)
-        result = IntermediateCode(code, self.class_table())
+        code, prefix, temps = optimize(self.code)
+        for info in self.functions:
+            info['vars'] = {TEMP_RE.sub(lambda m: temps.get(m.group(0), m.group(0)), k): v
+                            for k, v in info['vars'].items()
+                            if not TEMP_RE.fullmatch(k) or k in temps}
+        result = IntermediateCode(code, self.class_table(), self.functions)
         result._prefix = prefix
         return result
 
@@ -394,6 +411,8 @@ class IntermediateGenerator:
                 'superclass': split_generic(info.superclass)[0] if info.superclass else None,
                 'fields': [f for f, (_, static) in info.fields.items() if not static] + info.capture_names,
                 'static_fields': [f for f, (_, static) in info.fields.items() if static],
+                'field_types': {**{f: t for f, (t, _) in info.fields.items()},
+                                **{c: info.captured.get(c, '?') for c in info.capture_names}},
             }
         return table
 
@@ -402,6 +421,8 @@ class IntermediateGenerator:
             typ = b
         if typ in ('?', 'void'):
             typ = None
+        if typ is not None and isinstance(r, str):
+            self.note_type(r, typ)
         self.code.append(Quad(op, a, b, r, self.line, typ))
 
     def temp(self):
@@ -421,6 +442,15 @@ class IntermediateGenerator:
     def declare(self, name, typ):
         if self.scopes:
             self.scopes[-1][name] = typ
+        self.note_type(name, typ)
+
+    def note_type(self, name, typ):
+        """Registra el tipo de una variable local o temporal de la función actual."""
+        if self.cur_func is None or not isinstance(name, str) or typ in (None, '?', 'void'):
+            return
+        if '.' in name or name in ('this', 'super') or name in self.cur_func['param_names']:
+            return
+        self.cur_func['vars'].setdefault(name, typ)
 
     def snapshot(self):
         merged = {}
@@ -693,6 +723,9 @@ class IntermediateGenerator:
             t = type_str(p.type) if p.type is not None else '?'
             own[p.name] = t + '[]' if p.varargs else t
         self.scopes = [own]
+        self.cur_func = {'name': qname, 'params': [(v, own.get(v, '?')) for v in names],
+                         'param_names': set(names), 'vars': {}, 'ret': ret, 'static': static,
+                         'class': self.cls.name if self.cls else None}
         self.static_ctx = static
         self.ret_type = ret
         self.loops = []
@@ -703,6 +736,10 @@ class IntermediateGenerator:
         if not self.terminated():
             self.emit('return')
         self.emit('endfunc', self.func_name)
+        info = self.cur_func
+        info.pop('param_names', None)
+        self.functions.append(info)
+        self.cur_func = None
         self.in_function = False
         self.scopes = []
         self.flush()
@@ -867,12 +904,15 @@ class IntermediateGenerator:
             elem = args[0] if args else '?'
         vtype = elem if n.type is None or n.type.name == 'var' else type_str(n.type)
         self.scopes.append({n.name: vtype})
+        self.note_type(n.name, vtype)
         test, cont, end = self.new_label(), self.new_label(), self.new_label()
         if ctype.endswith('[]'):
             i = self.temp()
+            self.note_type(i, 'int')
             self.emit('=', '0', None, i)
             self.label(test)
             length = self.temp()
+            self.note_type(length, 'int')
             self.emit('.', coll, 'length', length)
             self.emit('if>=', i, length, end)
             self.emit('=[]', coll, i, n.name)
@@ -1037,6 +1077,7 @@ class IntermediateGenerator:
             self.label(lbl)
             single = types if ' | ' not in types else 'Throwable'
             self.scopes.append({c.name: single})
+            self.note_type(c.name, single)
             self.emit('catch', types, None, c.name)
             self.stmt(c.body)
             if not self.terminated():
@@ -1148,7 +1189,10 @@ class IntermediateGenerator:
         handler = getattr(self, 'e_' + n.kind, None)
         if handler is None:
             return '?', '?'
-        return handler(n)
+        a, t = handler(n)
+        if isinstance(a, str) and TEMP_RE.fullmatch(a):
+            self.note_type(a, t)
+        return a, t
 
     def convert(self, a, src, dst, assign=False):
         """Conversión numérica implícita de src a dst (ampliación, y en asignaciones también
@@ -1185,6 +1229,7 @@ class IntermediateGenerator:
         elem = typ[:-2] if typ.endswith('[]') else '?'
         elements = n.elements or []
         r = self.temp()
+        self.note_type(r, typ if typ.endswith('[]') else None)
         self.emit('newarray', typ if typ.endswith('[]') else '?[]', str(len(elements)), r)
         for i, e in enumerate(elements):
             v = self.value_for(e, elem)
@@ -1429,6 +1474,7 @@ class IntermediateGenerator:
         if lv[0] == 'var':
             return lv[1]
         r = self.temp()
+        self.note_type(r, lv[-1])
         if lv[0] == 'field':
             self.emit('.', lv[1], lv[2], r)
         else:
@@ -1479,6 +1525,7 @@ class IntermediateGenerator:
         old = None
         if not discard and not n.prefix and lv[0] == 'var':
             old = self.temp()
+            self.note_type(old, lv[-1])
             self.emit('=', lv[1], None, old)
         cur = self.load(lv)
         new = self.update(lv, bop, cur, '1', 'int')
@@ -1685,7 +1732,7 @@ def _rename(code):
             v = getattr(q, attr)
             if isinstance(v, str):
                 setattr(q, attr, LABEL_RE.sub(l_sub, TEMP_RE.sub(t_sub, v)))
-    return prefix
+    return prefix, temps
 
 
 def optimize(code):
@@ -1696,8 +1743,8 @@ def optimize(code):
                      _merge_labels, _prune_labels):
             code, c = step(code)
             changed = changed or c
-    prefix = _rename(code)
-    return code, prefix
+    prefix, temps = _rename(code)
+    return code, prefix, temps
 
 
 def generate_intermediate(ast):
