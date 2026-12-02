@@ -9,6 +9,7 @@ from .semantic import SemanticAnalyzer, Symbol
 from .nodes import Node
 from .tokens import Token, TokenType
 from .intermediate import IntermediateCode, generate_intermediate
+from .optimizer import optimize_intermediate
 from .assembler import AssemblyResult, generate_assembly
 
 sys.setrecursionlimit(max(sys.getrecursionlimit(), 10000))
@@ -21,6 +22,7 @@ class AnalysisResult:
     symbols: List[Symbol]
     diagnostics: List[Diagnostic] = field(default_factory=list)
     intermediate: Optional[IntermediateCode] = None
+    optimized: Optional[IntermediateCode] = None
     assembly: Optional[AssemblyResult] = None
 
     @property
@@ -52,8 +54,19 @@ class AnalysisResult:
             'symbols': [s.to_dict() for s in self.symbols],
             'ast': self.ast.to_dict() if self.ast is not None else None,
             'intermediate': self.intermediate.to_dict() if self.intermediate is not None else None,
+            'optimized': self._optimized_dict(),
             'assembly': self.assembly.to_dict() if self.assembly is not None else None,
         }
+
+
+    def _optimized_dict(self):
+        if self.optimized is None:
+            return None
+        d = self.optimized.to_dict()
+        d['report'] = self.optimized.report
+        d['original_size'] = self.optimized.original_size
+        d['size'] = len(self.optimized.quads)
+        return d
 
 
 def tokenize(source):
@@ -70,5 +83,6 @@ def analyze(source):
     result = AnalysisResult(tokens, ast, symbols, diagnostics.sorted())
     if result.ok:
         result.intermediate = generate_intermediate(ast)
-        result.assembly = generate_assembly(result.intermediate)
+        result.optimized = optimize_intermediate(result.intermediate)
+        result.assembly = generate_assembly(result.optimized)
     return result

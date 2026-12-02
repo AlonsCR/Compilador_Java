@@ -1,0 +1,18 @@
+Firulais dice guau
+miau
+Rex dice guau
+Gato! 2
+5 5.5
+205891132094649 -9223372036854775808 1099511627 776
+1157.625
+par
+130.75 3
+true
+true
+9223372036854775807 -9223372036854775808 7 8
+0.1 0.3 0.10000000149011612
+13
+Numero: 
+42 3.75 HOLA [linea completa aqui]
+3Rex
+Exception in thread "main" java.lang.ArithmeticException: / by zero

@@ -9,7 +9,7 @@ analizador_java/
 ├── java_analyzer/
 │   ├── __init__.py        API pública: analyze, tokenize
 │   ├── __main__.py        Uso por consola (opcional, para pruebas)
-│   ├── analyzer.py        Orquesta las tres fases y arma el resultado
+│   ├── analyzer.py        Orquesta las fases y arma el resultado
 │   ├── tokens.py          Tipos de token, palabras reservadas, operadores
 │   ├── lexer.py           Análisis léxico
 │   ├── parser.py          Análisis sintáctico (descenso recursivo) → AST
@@ -18,9 +18,14 @@ analizador_java/
 │   ├── javalib.py         Modelo de la biblioteca estándar de Java
 │   ├── spelling.py        Detección de palabras mal escritas (Damerau-Levenshtein)
 │   ├── diagnostics.py     Diagnóstico y colector de diagnósticos
-│   └── intermediate.py    Generación de código intermedio (ver CODIGO_INTERMEDIO.md)
+│   ├── intermediate.py    Generación de código intermedio (ver CODIGO_INTERMEDIO.md)
+│   ├── optimizer.py       Optimización del código intermedio (ver OPTIMIZACION.md)
+│   ├── assembler.py       Generación de ensamblador x86 y mirilla (ver ENSAMBLADOR.md)
+│   ├── runtime_asm.py     Rutinas de apoyo en ensamblador que usa el programa generado
+│   └── executable.py      Ensamblado con NASM y enlazado con MinGW → .exe
 ├── ejemplos/              Programas Java de prueba
-└── tests/                 Pruebas unitarias (programas_ci/ e interprete_ci.py: código intermedio)
+└── tests/                 Pruebas unitarias (programas_ci/ e interprete_ci.py: código intermedio;
+                           programas_exe/: programas que se compilan a .exe y se ejecutan)
 ```
 
 ## Uso desde Python
@@ -78,7 +83,10 @@ python -m unittest discover -s tests -v
   "tokens": [{"type": "PALABRA_RESERVADA", "value": "public", "line": 1, "column": 1}],
   "symbols": [{"name": "edad", "category": "variable local", "type": "int",
                "scope": "Main.main", "line": 10, "column": 13, "modifiers": []}],
-  "ast": {"kind": "CompilationUnit", "line": 1, "column": 1, "package": null, "imports": [], "types": [...]}
+  "ast": {"kind": "CompilationUnit", "line": 1, "column": 1, "package": null, "imports": [], "types": [...]},
+  "intermediate": {"text": [...], "quadruples": [...], "triples": [...], "classes": {...}, "functions": [...]},
+  "optimized": {"text": [...], "quadruples": [...], "report": {"plegado de constantes": 6}, "original_size": 44, "size": 29},
+  "assembly": {"ok": true, "entry": "Main.main", "errors": [], "peephole": 6, "instructions": 120, "asm": "..."}
 }
 ```
 
@@ -205,6 +213,15 @@ Recorre el AST con una tabla de símbolos por ámbitos (global → clase → mé
 ## Código intermedio
 
 Si las tres fases anteriores no reportan errores, `analyze` genera código de tres direcciones (cuádruplos y triplos) en `resultado.intermediate`. El formato, los esquemas de traducción y las limitaciones están en [CODIGO_INTERMEDIO.md](CODIGO_INTERMEDIO.md).
+
+## Optimización, ensamblador y .exe
+
+Después del código intermedio, `analyze` también llena:
+
+- `resultado.optimized`: código intermedio optimizado y el resumen de optimizaciones aplicadas. Ver [OPTIMIZACION.md](OPTIMIZACION.md).
+- `resultado.assembly`: ensamblador x86 de 32 bits (NASM, Win32) generado a partir del código optimizado, con la lista de construcciones no soportadas en `errors`. Ver [ENSAMBLADOR.md](ENSAMBLADOR.md).
+
+El `.exe` se genera con `python -m java_analyzer Archivo.java --exe` (necesita `nasm` y MinGW de 32 bits) o con `build_exe(resultado.assembly.asm, 'programa.exe')`.
 
 ## Palabras mal escritas
 

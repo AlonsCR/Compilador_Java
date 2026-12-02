@@ -227,14 +227,25 @@ Después de generar se aplican transformaciones que no cambian el significado y 
 6. Fusionar etiquetas consecutivas y quitar las que nadie usa.
 7. Renumerar temporales y etiquetas en orden de aparición.
 
-No es la fase de optimización (no hay propagación de constantes, subexpresiones comunes, etc.); esas transformaciones se pueden hacer después sobre `ci.quads`.
+No es la fase de optimización (propagación de constantes, subexpresiones comunes, código muerto, etc.); esa es la siguiente fase y está en [OPTIMIZACION.md](OPTIMIZACION.md).
 
 ## Tabla de clases
 
 `ci.classes` describe cada clase del programa, para la generación de código final (despacho dinámico, tamaño de objetos):
 
 ```json
-"Perro": {"kind": "class", "superclass": "Animal", "fields": [], "static_fields": []}
+"Perro": {"kind": "class", "superclass": "Animal", "fields": ["nombre"], "static_fields": [],
+          "field_types": {"nombre": "String"}}
+```
+
+## Tabla de funciones
+
+`ci.functions` tiene una entrada por cada `func`, en el mismo orden, con los tipos que necesitan la optimización y la generación de ensamblador (`ci.var_types(i)` junta parámetros y variables de la función *i*):
+
+```json
+{"name": "Intermedio.promedio", "params": [["a", "int"], ["b", "int"], ["c", "int"]],
+ "vars": {"t9": "int", "t10": "int", "t11": "double", "t12": "double"},
+ "ret": "double", "static": true, "class": "Intermedio"}
 ```
 
 ## Verificación

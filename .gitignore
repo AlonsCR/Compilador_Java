@@ -2,3 +2,8 @@ __pycache__/
 *.py[cod]
 build/
 dist/
+
+# salidas del compilador
+*.asm
+*.obj
+*.exe

@@ -1,0 +1,9 @@
+1 2 4 6 7 8 9 
+indice de 7: 4, de 5: -1
+suma matriz 66 filas 3 columnas 4
+1.5 0.0 3.0
+ana;luis;eva;
+false true
+hola
+11
+Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index 7 out of bounds for length 7
