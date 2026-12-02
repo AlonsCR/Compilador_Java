@@ -95,13 +95,12 @@ class OptimizationResult:
 
 def _clone_ic(ci: IntermediateCode) -> IntermediateCode:
     """Crea una copia independiente de IntermediateCode para no alterar el original."""
-    return IntermediateCode(
+    cloned = IntermediateCode(
         quads=[copy(q) for q in ci.quads],
-        temporaries=list(ci.temporaries),
-        labels=list(ci.labels),
         classes={k: dict(v) for k, v in ci.classes.items()},
-        temp_prefix=ci.temp_prefix,
     )
+    cloned._prefix = ci.temp_prefix
+    return cloned
 
 
 def _split_functions(quads: List[Quad]) -> List[Tuple[Optional[Quad], List[Quad], Optional[Quad]]]:
@@ -608,7 +607,6 @@ def _quad_reads_and_def(q: Quad) -> Tuple[Set[str], Optional[str]]:
             for sz in q.arg2.split(', '):
                 add_read(sz)
     elif op == 'call':
-        # Receptor de llamada de instancia: obj.metodo
         if q.arg1 and '.' in q.arg1:
             recv = q.arg1.rpartition('.')[0]
             add_read(recv)
@@ -633,7 +631,6 @@ def _is_pure_removable(q: Quad) -> bool:
     if op in ('=', 'minus', '!', '~', 'cast', 'instanceof'):
         return True
     if op in _ARITH_BIT_OPS or op in _RELOPS:
-        # Conservar / y % con divisor variable o cero para no alterar ArithmeticException
         if op in ('/', '%'):
             is_lit, v2, _ = _parse_literal(q.arg2)
             return is_lit and v2 != 0 and v2 != 0.0
@@ -654,7 +651,6 @@ def _dead_code_elimination(body: List[Quad], stats: OptimizationStats) -> List[Q
             if b and b[0].op == 'label' and b[0].result:
                 label_to_block[b[0].result] = idx
 
-        # Rastrear manejadores try activos por bloque para no eliminar variables leídas en catch/finally
         active_handlers: List[Set[str]] = []
         try_stack: List[List[str]] = []
         for b in blocks:
@@ -666,7 +662,6 @@ def _dead_code_elimination(body: List[Quad], stats: OptimizationStats) -> List[Q
                     try_stack.pop()
             active_handlers.append({lbl for frame in try_stack for lbl in frame})
 
-        # Construir sucesores de cada bloque básico
         succs: List[List[int]] = [[] for _ in blocks]
         for idx, b in enumerate(blocks):
             last = b[-1]
@@ -686,7 +681,6 @@ def _dead_code_elimination(body: List[Quad], stats: OptimizationStats) -> List[Q
                 if h_lbl in label_to_block and label_to_block[h_lbl] not in succs[idx]:
                     succs[idx].append(label_to_block[h_lbl])
 
-        # Calcular use[b] y def[b] por bloque básico
         block_use: List[Set[str]] = []
         block_def: List[Set[str]] = []
         for b in blocks:
@@ -702,7 +696,6 @@ def _dead_code_elimination(body: List[Quad], stats: OptimizationStats) -> List[Q
             block_use.append(u)
             block_def.append(d)
 
-        # Iterar ecuaciones de liveness hasta punto fijo
         live_in: List[Set[str]] = [set() for _ in blocks]
         live_out: List[Set[str]] = [set() for _ in blocks]
         changed_liveness = True
@@ -718,7 +711,6 @@ def _dead_code_elimination(body: List[Quad], stats: OptimizationStats) -> List[Q
                     live_in[idx] = new_in
                     changed_liveness = True
 
-        # Barrido hacia atrás dentro de cada bloque para eliminar definiciones muertas
         new_body: List[Quad] = []
         removed_any = False
         for idx, b in enumerate(blocks):
@@ -745,7 +737,6 @@ def _dead_code_elimination(body: List[Quad], stats: OptimizationStats) -> List[Q
 
 def _cleanup_control_flow(body: List[Quad], stats: OptimizationStats) -> List[Quad]:
     """Elimina código inalcanzable tras saltos incondicionales y limpia saltos/etiquetas redundantes."""
-    # 1. Eliminar código inalcanzable después de goto, return o throw
     reachable: List[Quad] = []
     dead = False
     for q in body:
@@ -758,7 +749,6 @@ def _cleanup_control_flow(body: List[Quad], stats: OptimizationStats) -> List[Qu
         if q.op in ('goto', 'return', 'throw'):
             dead = True
 
-    # 2. Quitar saltos a la etiqueta inmediatamente siguiente
     no_fallthrough_jumps: List[Quad] = []
     for idx, q in enumerate(reachable):
         if q.op == 'goto' and idx + 1 < len(reachable):
@@ -768,7 +758,6 @@ def _cleanup_control_flow(body: List[Quad], stats: OptimizationStats) -> List[Qu
                 continue
         no_fallthrough_jumps.append(q)
 
-    # 3. Eliminar etiquetas no referenciadas por ningún salto ni try_begin
     used_labels: Set[str] = set()
     for q in no_fallthrough_jumps:
         if q.op in ('goto', 'if', 'ifFalse') or q.op.startswith('if'):
@@ -815,16 +804,5 @@ def optimize_intermediate(ci: IntermediateCode) -> OptimizationResult:
             new_quads.append(footer)
 
     opt_ci.quads = new_quads
-
-    # Actualizar listas de temporales y etiquetas vigentes
-    used_labels = [q.result for q in opt_ci.quads if q.op == 'label' and q.result]
-    used_tokens = set()
-    for q in opt_ci.quads:
-        for tok in (q.arg1, q.arg2, q.result):
-            if tok:
-                used_tokens.add(tok)
-    opt_ci.labels = used_labels
-    opt_ci.temporaries = [t for t in opt_ci.temporaries if t in used_tokens]
-
     stats.quads_after = len(opt_ci.quads)
     return OptimizationResult(original=ci, optimized=opt_ci, stats=stats)
