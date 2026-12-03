@@ -1,6 +1,6 @@
 # Analizador léxico, sintáctico y semántico de Java
 
-Analizador de código fuente Java escrito en Python 3.8+ puro, sin dependencias externas. Solo contiene la lógica: recibe el código como texto y devuelve tokens, árbol sintáctico (AST), tabla de símbolos y diagnósticos. No tiene interfaz gráfica; está pensado para que otra capa (la UI) consuma sus resultados.
+Analizador de código fuente Java escrito en Python 3.8+ puro, sin dependencias externas. Solo contiene la lógica: recibe el código como texto y devuelve tokens, árbol sintáctico (AST), tabla de símbolos y diagnósticos. El paquete `java_analyzer` no tiene interfaz gráfica; otra capa consume sus resultados. La interfaz incluida es [`compilador_gui.py`](compilador_gui.py) (ver [Interfaz gráfica](#interfaz-gráfica)).
 
 ## Estructura
 
@@ -305,6 +305,18 @@ Cada nodo es un `Node` con `kind`, `line`, `column` y campos propios. `to_dict()
 | MethodRef | target, name |
 | CtorCall | which (`this`/`super`), args |
 | This / Super / ClassLit / Paren | qualifier / — / target / expr |
+
+## Interfaz gráfica
+
+`compilador_gui.py` (Tkinter) muestra las siete fases como una línea de proceso, con el resultado de cada una, y ubica en el código los errores, tokens, símbolos y nodos que se seleccionan.
+
+```
+python compilador_gui.py [Archivo.java]     # abrir desde Python
+pip install pyinstaller
+pyinstaller compilador_gui.spec             # genera dist/CompiladorJava.exe
+```
+
+`CompiladorJava.exe` no necesita Python. La última fase (crear el `.exe` del programa Java) sí necesita NASM y MinGW de 32 bits; ver [ENSAMBLADOR.md](ENSAMBLADOR.md).
 
 ## Integración con la UI
 
