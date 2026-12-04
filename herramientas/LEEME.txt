@@ -1,0 +1,8 @@
+Herramientas que usa la última fase del compilador (.asm -> .obj -> .exe). Son programas de terceros,
+sin modificar; de w64devkit solo se incluyen los archivos necesarios para enlazar.
+
+nasm        NASM 2.16.03 (win32), licencia BSD de 2 cláusulas (nasm\LICENSE)
+            https://www.nasm.us/pub/nasm/releasebuilds/2.16.03/
+w64devkit   w64devkit 2.11.0 (x86): GCC y GNU Binutils (GPL v3; libgcc con la excepción de GCC) y
+            MinGW-w64 (w64devkit\COPYING.MinGW-w64-runtime.txt)
+            https://github.com/skeeto/w64devkit/releases/tag/v2.11.0   (código fuente: source.tar)
