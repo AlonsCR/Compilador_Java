@@ -38,13 +38,24 @@ b.ok, b.exe, b.commands, b.messages
 
 ### Herramientas para generar el .exe
 
+<<<<<<< HEAD
+=======
+Esta tabla solo hace falta en macOS y Linux, o si se prefieren herramientas propias en Windows.
+
+>>>>>>> ejecutables
 | Sistema | Instalación |
 |---|---|
 | Windows | NASM (`winget install nasm` o https://nasm.us) y MinGW de **32 bits**: instalar MSYS2 y en su terminal `pacman -S mingw-w64-i686-gcc`; ejecutar el compilador desde la terminal **MSYS2 MINGW32** (o agregar `C:\msys64\mingw32\bin` al PATH). |
 | macOS | `brew install nasm mingw-w64` (genera el .exe para Windows; para probarlo en la Mac se puede usar Wine). |
 | Linux | `sudo apt install nasm gcc-mingw-w64-i686` |
 
+<<<<<<< HEAD
 El compilador busca `nasm` y un `gcc` que genere código para `i686-w64-mingw32` (primero `i686-w64-mingw32-gcc`, luego `gcc`). Se pueden indicar rutas con las variables de entorno `NASM` y `JAVA_CC`. Los comandos que ejecuta son:
+=======
+En Windows no hace falta instalar nada: la carpeta `herramientas` del proyecto incluye versiones portátiles de ambos. Para usarlas desde el cmd, ver [GENERAR_EXE_DESDE_CMD.txt](GENERAR_EXE_DESDE_CMD.txt).
+
+El compilador busca primero en `herramientas` y después en el PATH: `nasm` y un `gcc` que genere código para `i686-w64-mingw32` (primero `i686-w64-mingw32-gcc`, luego `gcc`). Se pueden indicar rutas con las variables de entorno `NASM` y `JAVA_CC`. Los comandos que ejecuta son:
+>>>>>>> ejecutables
 
 ```
 nasm -f win32 programa.asm -o programa.obj

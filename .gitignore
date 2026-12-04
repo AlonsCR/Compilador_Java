@@ -7,3 +7,9 @@ dist/
 *.asm
 *.obj
 *.exe
+<<<<<<< HEAD
+=======
+
+# NASM y MinGW portátiles: sí forman parte del proyecto
+!herramientas/**/*.exe
+>>>>>>> ejecutables

@@ -221,7 +221,11 @@ Después del código intermedio, `analyze` también llena:
 - `resultado.optimized`: código intermedio optimizado y el resumen de optimizaciones aplicadas. Ver [OPTIMIZACION.md](OPTIMIZACION.md).
 - `resultado.assembly`: ensamblador x86 de 32 bits (NASM, Win32) generado a partir del código optimizado, con la lista de construcciones no soportadas en `errors`. Ver [ENSAMBLADOR.md](ENSAMBLADOR.md).
 
+<<<<<<< HEAD
 El `.exe` se genera con `python -m java_analyzer Archivo.java --exe` (necesita `nasm` y MinGW de 32 bits) o con `build_exe(resultado.assembly.asm, 'programa.exe')`.
+=======
+El `.exe` se genera con `python -m java_analyzer Archivo.java --exe` (usa `nasm` y MinGW de 32 bits, incluidos en `herramientas`) o con `build_exe(resultado.assembly.asm, 'programa.exe')`.
+>>>>>>> ejecutables
 
 ## Palabras mal escritas
 
@@ -316,7 +320,11 @@ pip install pyinstaller
 pyinstaller compilador_gui.spec             # genera dist/CompiladorJava.exe
 ```
 
+<<<<<<< HEAD
 `CompiladorJava.exe` no necesita Python. La última fase (crear el `.exe` del programa Java) sí necesita NASM y MinGW de 32 bits; ver [ENSAMBLADOR.md](ENSAMBLADOR.md).
+=======
+`CompiladorJava.exe` no necesita Python. La última fase (crear el `.exe` del programa Java) usa NASM y MinGW de 32 bits, que ya van incluidos (carpeta `herramientas`). La forma de hacerlo desde el cmd está en [GENERAR_EXE_DESDE_CMD.txt](GENERAR_EXE_DESDE_CMD.txt).
+>>>>>>> ejecutables
 
 ## Integración con la UI
 

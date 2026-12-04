@@ -16,7 +16,11 @@ import tkinter as tk
 from tkinter import filedialog, font as tkfont, messagebox, ttk
 
 from java_analyzer import TokenType, analyze, build_exe
+<<<<<<< HEAD
 from java_analyzer.executable import find_linker, find_nasm
+=======
+from java_analyzer.executable import find_linker, find_nasm, tool_dirs
+>>>>>>> ejecutables
 from java_analyzer.nodes import Node
 from java_analyzer.tokens import KEYWORDS
 
@@ -247,7 +251,11 @@ class App:
         s.configure('TMenubutton', background=LAVANDA, padding=(12, 6), relief='flat', arrowcolor=ACENTO)
         s.map('TMenubutton', background=[('active', LILA)])
         s.configure('Principal.TButton', background=ACENTO, foreground='white', font=('Segoe UI Semibold', 10))
+<<<<<<< HEAD
         s.map('Principal.TButton', background=[('active', '#73519F')])
+=======
+        s.map('Principal.TButton', background=[('disabled', '#EFEAF4'), ('active', '#73519F')])
+>>>>>>> ejecutables
         s.configure('Treeview', background=PANEL, fieldbackground=PANEL, foreground=TEXTO,
                     rowheight=self.px(25), borderwidth=0)
         s.map('Treeview', background=[('selected', LILA)], foreground=[('selected', TEXTO)])
@@ -402,7 +410,12 @@ class App:
 
         fila = ttk.Frame(exe)
         fila.pack(fill='x', pady=(0, 6))
+<<<<<<< HEAD
         self.boton_exe = ttk.Button(fila, text='Generar .exe', command=self.generar_exe, state='disabled')
+=======
+        self.boton_exe = ttk.Button(fila, text='Generar ejecutable (.exe)…', style='Principal.TButton',
+                                    command=self.generar_exe, state='disabled')
+>>>>>>> ejecutables
         self.boton_exe.pack(side='left')
         self.boton_correr = ttk.Button(fila, text='Ejecutar en consola', command=self.ejecutar, state='disabled')
         self.boton_correr.pack(side='left', padx=6)
@@ -489,7 +502,13 @@ class App:
                 self.mostrar_fase(con_error)
             if self.desactualizado:
                 return
+<<<<<<< HEAD
             if r.ok:
+=======
+            if r.ok and r.assembly.ok:
+                self.estado.set('Compilación terminada sin errores. En la fase Ejecutable puedes generar el .exe.')
+            elif r.ok:
+>>>>>>> ejecutables
                 self.estado.set('Análisis terminado sin errores. Elige una fase para ver su resultado.')
             else:
                 self.estado.set(f'Se encontraron {plural(len(r.errors), "error", "errores")}. '
@@ -558,6 +577,10 @@ class App:
         self.aviso_asm.pack_forget()
 
         hay = r.intermediate is not None
+<<<<<<< HEAD
+=======
+        motivo = 'No se puede generar el .exe: el programa tiene errores.\nCorrígelos y vuelve a compilar.'
+>>>>>>> ejecutables
         if hay:
             ci, opt, asm = r.intermediate, r.optimized, r.assembly
             self.texto_ci.poner(ci.text())
@@ -575,8 +598,13 @@ class App:
             if not asm.ok:
                 motivos = asm.errors or ['El programa no tiene un método main.']
                 extra = f'\n• … y {len(motivos) - 5} más' if len(motivos) > 5 else ''
+<<<<<<< HEAD
                 self.aviso_asm.configure(text='No se puede generar el .exe de este programa:\n• '
                                               + '\n• '.join(motivos[:5]) + extra)
+=======
+                motivo = 'No se puede generar el .exe de este programa:\n• ' + '\n• '.join(motivos[:5]) + extra
+                self.aviso_asm.configure(text=motivo)
+>>>>>>> ejecutables
                 self.aviso_asm.pack(fill='x', pady=(0, 6), before=self.texto_asm)
         else:
             aviso = 'Esta fase no se ejecutó porque el programa tiene errores.\nCorrígelos y vuelve a compilar.'
@@ -590,8 +618,12 @@ class App:
         self.boton_asm.configure(state='normal' if hay else 'disabled')
         self.boton_exe.configure(state='normal' if puede else 'disabled')
         self.boton_correr.configure(state='disabled')
+<<<<<<< HEAD
         self.texto_exe.poner(self.texto_herramientas() if puede else
                              'No se puede generar el .exe de este programa.\nRevisa las fases anteriores.')
+=======
+        self.texto_exe.poner(self.texto_herramientas() if puede else motivo)
+>>>>>>> ejecutables
 
     @staticmethod
     def texto_herramientas():
@@ -600,10 +632,19 @@ class App:
                   f'  NASM:             {nasm or "no encontrado"}',
                   f'  MinGW (32 bits):  {cc or "no encontrado"}', '']
         if nasm and cc:
+<<<<<<< HEAD
             lineas.append('Todo listo. Pulsa «Generar .exe».')
         else:
             lineas.append('Faltan herramientas externas para crear el .exe del programa Java. '
                           'Consulta ENSAMBLADOR.md para instalarlas. Las demás fases funcionan sin ellas.')
+=======
+            lineas.append('Todo listo. Pulsa «Generar ejecutable» y elige dónde guardarlo.')
+        else:
+            lineas += ['El programa sí se puede convertir en .exe, pero faltan herramientas externas.',
+                       'Revisa que la carpeta «herramientas» esté completa y vuelve a pulsar '
+                       '«Generar ejecutable». Se buscan en el PATH y en:', '']
+            lineas += [f'  {d}' for d in tool_dirs()]
+>>>>>>> ejecutables
         return '\n'.join(lineas)
 
     def insertar_nodo(self, padre, nodo, campo, nivel):

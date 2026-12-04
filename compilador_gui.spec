@@ -5,7 +5,11 @@ a = Analysis(
     ['compilador_gui.py'],
     pathex=['.'],
     binaries=[],
+<<<<<<< HEAD
     datas=[('ejemplos', 'ejemplos'), ('recursos', 'recursos')],
+=======
+    datas=[('ejemplos', 'ejemplos'), ('recursos', 'recursos'), ('herramientas', 'herramientas')],
+>>>>>>> ejecutables
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},

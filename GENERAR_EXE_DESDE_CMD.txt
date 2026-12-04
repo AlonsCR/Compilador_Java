@@ -1,0 +1,60 @@
+GENERAR EL EJECUTABLE (.exe) DE UN PROGRAMA JAVA
+================================================
+
+De los ejemplos, se pueden convertir en .exe:  Optimizacion.java  e  Intermedio.java
+No se puede con:
+  - Errores, MalEscrito y Sintaxis: tienen errores a propósito.
+  - Correcto: usa ArrayList, enum y try/catch, que el generador de ensamblador no soporta.
+
+No hay que instalar nada: NASM (ensamblador) y MinGW de 32 bits (enlazador) ya vienen en la carpeta
+herramientas  del proyecto.
+
+
+OPCIÓN 1: CON EL BOTÓN DE LA INTERFAZ
+-------------------------------------
+1. Abre la interfaz, elige un ejemplo y pulsa  Compilar (F5).
+2. Haz clic en la última fase,  Ejecutable.
+3. Pulsa  Generar ejecutable (.exe)  y elige dónde guardarlo.
+4. Pulsa  Ejecutar en consola  para ver el resultado.
+
+
+OPCIÓN 2: CON UN COMANDO DESDE EL CMD
+-------------------------------------
+1. En la interfaz, fase  Ensamblador , pulsa  Guardar .asm  (por ejemplo, Optimizacion.asm).
+
+2. Abre el cmd y ve a la carpeta donde lo guardaste (cambia la ruta por la tuya):
+
+cd /d "C:\Users\PC\Desktop"
+
+3. Indica dónde están las herramientas (una vez por cada ventana de cmd; cambia la ruta si el
+   proyecto está en otra carpeta):
+
+set "H=C:\Users\PC\Desktop\TODO\automatas\Compilador_Java\herramientas"
+set "PATH=%H%\nasm;%H%\w64devkit\bin;%PATH%"
+
+4. Convierte el ensamblador en ejecutable con este comando:
+
+nasm -f win32 Optimizacion.asm -o Optimizacion.obj && gcc Optimizacion.obj -o Optimizacion.exe -static-libgcc
+
+5. Ejecútalo:
+
+.\Optimizacion.exe
+
+Para otro programa, cambia  Optimizacion  por el nombre de tu archivo .asm, por ejemplo:
+
+nasm -f win32 Intermedio.asm -o Intermedio.obj && gcc Intermedio.obj -o Intermedio.exe -static-libgcc
+
+
+QUÉ HACE EL COMANDO
+-------------------
+nasm -f win32 ...   Ensambla: convierte el .asm en código máquina (.obj).
+&&                  Continúa solo si el paso anterior no dio errores.
+gcc ...             Enlaza: une el .obj con la biblioteca de C de Windows y crea el .exe.
+
+
+SI ALGO FALLA
+-------------
+"nasm" o "gcc" no se reconoce como un comando
+    Repite el paso 3 y revisa que las rutas existan.
+Errores como "undefined reference" o "incompatible"
+    Se está usando otro gcc (de 64 bits). Repite el paso 3 en esa misma ventana.

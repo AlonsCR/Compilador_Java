@@ -1,6 +1,11 @@
 """Pruebas de la interfaz gráfica. Se omiten si no hay pantalla disponible."""
 import os
 import sys
+<<<<<<< HEAD
+=======
+import tempfile
+import time
+>>>>>>> ejecutables
 import unittest
 from unittest import mock
 
@@ -10,6 +15,10 @@ sys.path.insert(0, RAIZ)
 try:
     import tkinter as tk
     import compilador_gui as gui
+<<<<<<< HEAD
+=======
+    from java_analyzer import BuildResult
+>>>>>>> ejecutables
 except ImportError as e:
     raise unittest.SkipTest(f'tkinter no está disponible: {e}')
 
@@ -78,6 +87,41 @@ class TestInterfaz(unittest.TestCase):
             self.app.generar_exe()
         self.assertEqual(self.app.estados[6], ('aviso', 'faltan herramientas'))
 
+<<<<<<< HEAD
+=======
+    def test_generar_pregunta_donde_guardar(self):
+        # Las herramientas se simulan: aquí solo se prueba el recorrido de la interfaz.
+        for nombre in ('Intermedio', 'Optimizacion'):
+            with self.subTest(ejemplo=nombre), tempfile.TemporaryDirectory() as d:
+                self.compilar(nombre + '.java')
+                self.assertEqual(str(self.app.boton_exe.cget('state')), 'normal')
+                destino = os.path.join(d, 'elegido.exe')
+                with mock.patch.object(gui, 'find_nasm', return_value='nasm'), \
+                        mock.patch.object(gui, 'find_linker', return_value='gcc'), \
+                        mock.patch.object(gui.filedialog, 'asksaveasfilename', return_value=destino) as dialogo, \
+                        mock.patch.object(gui, 'build_exe', return_value=gui_resultado(destino)) as construir:
+                    self.app.generar_exe()
+                    limite = time.time() + 5
+                    while self.app.construyendo and time.time() < limite:
+                        self.raiz.update()
+                        time.sleep(0.01)
+                self.assertEqual(dialogo.call_args.kwargs['initialfile'], nombre + '.exe')
+                construir.assert_called_once_with(self.app.resultado.assembly.asm, destino)
+                self.assertEqual(self.app.estados[6], ('ok', 'generado'))
+                self.assertEqual(str(self.app.boton_correr.cget('state')), 'normal')
+
+    def test_la_fase_ejecutable_explica_por_que_no_se_puede(self):
+        self.compilar('Correcto.java')
+        self.assertEqual(str(self.app.boton_exe.cget('state')), 'disabled')
+        self.assertIn('ArrayList', self.app.texto_exe.t.get('1.0', 'end'))
+        self.compilar('Errores.java')
+        self.assertIn('tiene errores', self.app.texto_exe.t.get('1.0', 'end'))
+
+
+def gui_resultado(exe):
+    return BuildResult(True, exe=exe)
+
+>>>>>>> ejecutables
 
 if __name__ == '__main__':
     unittest.main()
